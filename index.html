@@ -37,6 +37,11 @@
 @media (prefers-reduced-motion: reduce) { .gw { animation: none; } }
 .galahead { text-align: center; display: grid; gap: 6px; justify-items: center; margin-bottom: 6px; }
 .galahead h3 { font-size: 26px; margin: 0; }
+.yaganador { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 22px 16px; border-radius: 18px;
+  background: linear-gradient(160deg, var(--gold-soft), var(--red-soft)); box-shadow: inset 0 0 0 2px rgba(242,178,51,.6); }
+.yaganador .trofeo { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--gold), #f7d27a); box-shadow: 0 10px 18px -10px rgba(242,178,51,.9); }
+.yaganador b { font-family: var(--display); font-size: 22px; color: var(--coal); }
+.yaganador small { color: var(--muted); font-size: 13px; }
 
 </style>
 </head>
@@ -156,16 +161,20 @@ function votarView() {
   const sent = !!S.me.votoEn, open = p.fase === 'vot' || S.me.demo, locked = sent || !open;
   const picks = sent ? S.me.votos : S.draftVote, who = S.me.nombre;
   const list = cats().filter(c => (fin[c.id] || []).length);
-  const done = list.filter(c => picks[c.id]).length;
+  // Si una categoría tiene un solo finalista, ya tiene ganador: no se vota y no se muestra quién es.
+  const unico = c => fin[c.id].length === 1;
+  const votables = list.filter(c => !unico(c));
+  const done = votables.filter(c => picks[c.id]).length;
+  const trofeo = `<span class="trofeo" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#3d0a14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>`;
   const notice = S.me.demo ? demoBanner() : sent ? `<div class="banner info">Ya enviaste tu voto el ${fmtFecha(S.me.votoEn)}. Quedó registrado y no se puede cambiar.</div>`
     : open ? '' : `<div class="banner">La votación fue del ${fmt(p.fechas.vot[0])} al ${fmt(p.fechas.vot[1])}.</div>`;
   return notice + `<div class="tiles wide">${list.map(c => `<article class="tile"><div class="clap" aria-hidden="true"></div><div class="tile-body">
       <div class="row" style="gap:14px;flex-wrap:nowrap"><div class="ico sm">${catIcon(c.id)}</div><div><h4>${esc(c.nombre)}</h4><p>${esc(c.desc)}</p></div></div>
-      <div class="finals" role="radiogroup" aria-label="${esc(c.nombre)}">${fin[c.id].map(n => {
+      ${unico(c) ? `<div class="yaganador">${trofeo}<b>¡Ya hay un ganador!</b><small>Lo conocerás en la ceremonia. Mientras tanto, vota por las demás categorías.</small></div>` : `<div class="finals" role="radiogroup" aria-label="${esc(c.nombre)}">${fin[c.id].map(n => {
         const me = n === who, sel = picks[c.id] === n;
         return `<button type="button" role="radio" aria-checked="${sel}" class="person ${sel ? 'sel' : ''}" data-act="vote" data-cat="${esc(c.id)}" data-p="${esc(n)}" ${locked || me ? 'disabled' : ''}>${avatar(n, 56)}<span>${esc(n)}${me ? '<small>Eres tú</small>' : ''}</span></button>`;
-      }).join('')}</div></div></article>`).join('')}</div>
-    <div class="sendbar"><span><b>${done}</b> de ${list.length} categorías votadas</span>
+      }).join('')}</div>`}</div></article>`).join('')}</div>
+    <div class="sendbar"><span><b>${done}</b> de ${votables.length} categorías votadas</span>
       <button class="btn" data-act="sendvote" ${locked || !done || S.busy ? 'disabled' : ''}>${sent ? 'Voto enviado' : S.busy ? 'Enviando…' : S.confirm === 'sendvote' ? 'Toca otra vez para confirmar' : 'Enviar mi voto'}</button></div>`;
 }
 
